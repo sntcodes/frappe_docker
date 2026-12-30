@@ -23,11 +23,11 @@ This tree contains asset manifests such as `assets.json` and per-app symlinks. B
 
 ## At container startup
 
-During container startup, the [main entrypoint](https://github.com/frappe/frappe_docker/blob/main/resources/core/main-entrypoint.sh) removes the existing `sites/assets` path, then creates a symlink from `/home/frappe/frappe-bench/sites/assets` to `/home/frappe/frappe-bench/assets` before executing the container command. A directory at `sites/assets` is removed with its contents; an existing symlink is unlinked without removing its target.
+During container startup, the [main entrypoint](https://github.com/frappe/frappe_docker/blob/main/resources/core/main-entrypoint.sh) makes `/home/frappe/frappe-bench/sites/assets` a symlink to `/home/frappe/frappe-bench/assets` before executing the container command. A directory at `sites/assets` is removed with its contents; an existing symlink is replaced atomically without removing its target, so containers sharing the `sites` volume can start at the same time.
 
 This happens at startup so it also works with pre-existing `sites` volumes. Mounting an existing volume over `sites` hides image contents at that path; a `sites/assets -> /home/frappe/frappe-bench/assets` symlink baked into the image would be hidden too. The per-app links inside this asset tree, such as `assets/frappe` pointing to the app's `public` directory, are a separate relationship. Replacing the path at startup repairs older volumes and ensures the link points to the image's assets.
 
-If `sites/assets` is a directory, the entrypoint removes it and its contents. If it is already a symlink, only the link is removed; its target and the per-app links inside that target are left untouched. Uploaded site files belong under the site's file directories, rather than in the generated assets directory.
+If `sites/assets` is a directory, the entrypoint removes it and its contents. If it is already a symlink, only the link is replaced; its target and the per-app links inside that target are left untouched. Uploaded site files belong under the site's file directories, rather than in the generated assets directory.
 
 At runtime, the layout is as follows, with Frappe shown as an example of the per-app links:
 
